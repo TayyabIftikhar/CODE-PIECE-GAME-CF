@@ -1,0 +1,10 @@
+// Cloudflare settings. The name is part of the link: code-piece-game.<your-name>.workers.dev
+{
+  "name": "code-piece-game",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-09-01",
+  "compatibility_flags": ["enable_request_signal"],
+  "assets": { "directory": "." },
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }]
+}

@@ -1,0 +1,272 @@
+/* Online rooms: who is seated, what each player may see and which moves are allowed.
+   Shared by server.js (your computer) and worker.mjs (Cloudflare), so both behave the same.
+   The server owns every deck. Each player is sent their own cards and nobody else's. */
+'use strict';
+require('./engine.js');
+const R = globalThis.Rung;
+
+const PEOPLE_LIMIT = 12;
+const VOTES_NEEDED = 2;                 // first choice to get this many decides end or play on
+const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';   // no look-alikes
+const config = { sarPause: 1400 };      // ms a finished Sar stays on the table
+
+class Refused extends Error {
+  constructor(message, status = 400) { super(message); this.status = status; }
+}
+
+// A fair random number from 0 to n - 1.
+function randomInt(n) {
+  const limit = Math.floor(0x100000000 / n) * n;
+  const box = new Uint32Array(1);
+  do globalThis.crypto.getRandomValues(box); while (box[0] >= limit);
+  return box[0] % n;
+}
+
+const newCode = () => Array.from({ length: 5 }, () => CODE_CHARS[randomInt(CODE_CHARS.length)]).join('');
+const newToken = () => btoa(String.fromCharCode(...globalThis.crypto.getRandomValues(new Uint8Array(18))))
+  .replace(/\+/g, '-').replace(/\//g, '_');
+
+function cleanName(name) {
+  const text = String(name || '').replace(/[\p{C}]/gu, '').replace(/\s+/g, ' ').trim();
+  if (!text) throw new Refused('Enter your name first.');
+  return [...text].slice(0, 14).join('');
+}
+
+/* ---------- Rooms and players ---------- */
+
+function addMember(room, name) {
+  const token = newToken();
+  room.members.set(token, { name: cleanName(name), seat: null, conns: new Set() });
+  return token;
+}
+
+// onChange is called after every change, so a host can save the room.
+function createRoom(code, name, onChange) {
+  const room = {
+    code, members: new Map(), phase: 'lobby', round: null, onChange,
+    dealer: null, game: 0, matches: [0, 0], plays: 0, votes: {}, peek: null, peekCount: 0,
+    event: null, touched: Date.now()
+  };
+  const token = addMember(room, name);
+  return { room, token };
+}
+
+function joinRoom(room, name) {
+  if (room.phase !== 'lobby') throw new Refused('That game has already started.');
+  if (room.members.size >= PEOPLE_LIMIT) {
+    // Make space by dropping people who left without taking a seat.
+    for (const [t, m] of room.members) if (m.seat === null && !m.conns.size) room.members.delete(t);
+    if (room.members.size >= PEOPLE_LIMIT) throw new Refused('That room is full.');
+  }
+  return addMember(room, name);
+}
+
+function getMember(room, token) {
+  const member = room.members.get(String(token || ''));
+  if (!member) throw new Refused('You are not in this room.', 403);
+  return member;
+}
+
+const isEmpty = room => [...room.members.values()].every(m => !m.conns.size);
+const seated = (room, seat) => [...room.members.values()].find(m => m.seat === seat);
+const count = (room, choice) => Object.values(room.votes).filter(v => v === choice).length;
+// A request to look at the last two Sars, still waiting for answers.
+const peekPending = room => room.peek !== null && !room.peek.sars && room.peek.refused === null;
+
+/* ---------- What one player is allowed to see ---------- */
+
+function viewFor(room, member) {
+  const r = room.round;
+  const ids = cards => cards.map(c => c.id);
+  return {
+    code: room.code, phase: room.phase, you: member.seat, name: member.name,
+    game: room.game, matches: room.matches, plays: room.plays, event: room.event,
+    votes: room.phase === 'decide' ? {
+      end: count(room, 'end'), play: count(room, 'play'), needed: VOTES_NEEDED,
+      mine: member.seat === null ? null : room.votes[member.seat] || null
+    } : null,
+    peek: room.peek && { ...room.peek, sars: member.seat === null ? null : room.peek.sars },
+    seats: [0, 1, 2, 3].map(s => {
+      const m = seated(room, s);
+      return m ? { name: m.name, online: m.conns.size > 0 } : null;
+    }),
+    round: r && {
+      dealer: r.dealer, caller: r.caller, trump: r.trump, turn: r.turn, leader: r.leader,
+      trick: r.trick.map(p => ({ seat: p.seat, id: p.card.id })),
+      hand: member.seat === null ? [] : ids(r.hands[member.seat]),
+      counts: r.hands.map(h => h.length),
+      pile: r.pile.map(ids), taken: r.taken.map(ids),
+      wins: r.wins, captured: r.captured, streak: r.streak, claims: r.claims, seniors: r.seniors,
+      sarsPlayed: r.sarsPlayed, over: r.over, winner: r.winner, decision: r.decision
+    }
+  };
+}
+
+function broadcast(room) {
+  room.touched = Date.now();
+  for (const m of room.members.values()) {
+    if (!m.conns.size) continue;
+    const data = `data: ${JSON.stringify(viewFor(room, m))}\n\n`;
+    for (const conn of m.conns) conn.write(data);
+  }
+  if (room.onChange) room.onChange(room);
+}
+
+// conn is anything with write(text). Returns the function to call when it closes.
+function connect(room, member, conn) {
+  member.conns.add(conn);
+  broadcast(room);
+  return () => { if (member.conns.delete(conn)) broadcast(room); };
+}
+
+/* ---------- Moves ---------- */
+
+function dealTo(round, size) {
+  let seat = round.caller;
+  for (let i = 0; i < 4; i++) { R.deal(round, seat, size); seat = R.nextSeat(seat); }
+}
+
+function startGame(room) {
+  room.dealer = room.dealer === null ? randomInt(4) : R.nextSeat(room.dealer);
+  room.round = R.createRound(room.dealer, R.shuffle(R.makeDeck(), randomInt));
+  room.round.taken = [[], []];
+  room.game++;
+  room.plays = 0;
+  room.votes = {};
+  room.peek = null;
+  room.event = { type: 'deal' };
+  dealTo(room.round, 5);
+  room.phase = 'calling';
+}
+
+function settleSar(room) {
+  const r = room.round;
+  const potIds = [...r.pile.flat(), ...r.trick.map(p => p.card)];
+  const result = R.resolveSar(r);
+  if (result.claimed) r.taken[result.team].push(...potIds);
+  room.event = { type: 'sar', ...result };
+  if (r.over) room.matches[r.winner]++;
+  const next = r.over ? 'over' : R.needsDecision(r) ? 'decide' : 'playing';
+  room.phase = next === 'playing' ? next : 'settled';
+  broadcast(room);
+  if (next !== 'playing') showResultLater(room, next);
+}
+
+function showResultLater(room, next) {
+  setTimeout(() => { room.phase = next; broadcast(room); }, config.sarPause);
+}
+
+// A host that reloads a saved room has lost its pauses, so start them again.
+function resume(room) {
+  if (room.phase === 'sar') setTimeout(() => settleSar(room), config.sarPause);
+  if (room.phase === 'settled') showResultLater(room, room.round.over ? 'over' : 'decide');
+}
+
+const ACTIONS = {
+  sit(room, me, { seat }) {
+    if (room.phase !== 'lobby') throw new Refused('Teams are fixed once the game starts.');
+    if (![0, 1, 2, 3].includes(seat)) throw new Refused('No such seat.');
+    const holder = seated(room, seat);
+    if (holder && holder !== me) {
+      if (holder.conns.size) throw new Refused('That seat is taken.');
+      holder.seat = null;   // the holder left before the game began
+    }
+    me.seat = seat;
+  },
+  stand(room, me) {
+    if (room.phase !== 'lobby') throw new Refused('Teams are fixed once the game starts.');
+    me.seat = null;
+  },
+  start(room, me) {
+    if (room.phase !== 'lobby' && room.phase !== 'over') throw new Refused('A game is already running.');
+    if (me.seat === null) throw new Refused('Take a seat first.');
+    if (![0, 1, 2, 3].every(s => seated(room, s))) throw new Refused('All four seats must be filled.');
+    startGame(room);
+  },
+  trump(room, me, { suit }) {
+    const r = room.round;
+    if (room.phase !== 'calling') throw new Refused('The Rung is already set.');
+    if (me.seat !== r.caller) throw new Refused('Only the caller picks the Rung.');
+    if (!R.SUITS.includes(suit)) throw new Refused('No such suit.');
+    r.trump = suit;
+    dealTo(r, 4);
+    dealTo(r, 4);
+    room.event = { type: 'trump' };
+    room.phase = 'playing';
+  },
+  decide(room, me, { choice }) {
+    if (room.phase !== 'decide') throw new Refused('There is nothing to decide now.');
+    if (me.seat === null) throw new Refused('Only the four players can choose.');
+    if (choice !== 'end' && choice !== 'play') throw new Refused('No such choice.');
+    if (room.votes[me.seat]) throw new Refused('You have already chosen.');
+    room.votes[me.seat] = choice;
+    if (count(room, choice) < VOTES_NEEDED) return;
+    R.decide(room.round, choice);
+    if (room.round.over) room.matches[room.round.winner]++;
+    room.event = { type: 'decide' };
+    room.phase = room.round.over ? 'over' : 'playing';
+  },
+  // Looking back at the last two Sars needs a yes from all four players.
+  peekAsk(room, me) {
+    if (me.seat === null) throw new Refused('Only the four players can ask.');
+    if (!room.round || !room.round.history.length) throw new Refused('No Sar has been played yet.');
+    if (peekPending(room)) throw new Refused('Someone has already asked.');
+    room.peek = { id: ++room.peekCount, by: me.seat, allowed: [me.seat], refused: null, sars: null };
+  },
+  peekAnswer(room, me, { id, allow }) {
+    if (me.seat === null) throw new Refused('Only the four players can answer.');
+    if (!peekPending(room) || room.peek.id !== id) throw new Refused('That request has ended.');
+    if (allow !== true) { room.peek.refused = me.seat; return; }
+    if (!room.peek.allowed.includes(me.seat)) room.peek.allowed.push(me.seat);
+    if (room.peek.allowed.length === 4) room.peek.sars = room.round.history.slice(-2);
+  },
+  play(room, me, { card, n }) {
+    const r = room.round;
+    if (room.phase !== 'playing') throw new Refused('Wait for the next Sar.');
+    if (me.seat === null || me.seat !== r.turn) throw new Refused('It is not your turn.');
+    if (n !== room.plays) throw new Refused('That card was already played.');   // repeat or stale
+    const held = r.hands[me.seat].find(c => c.id === card);
+    if (!held) throw new Refused('You do not hold that card.');
+    if (!R.legalCards(r, me.seat).includes(held)) throw new Refused('You must follow suit.');
+    R.playCard(r, me.seat, held);
+    room.plays++;
+    if (room.peek && !peekPending(room)) room.peek = null;
+    room.event = { type: 'play' };
+    if (r.trick.length === 4) {
+      room.phase = 'sar';
+      setTimeout(() => settleSar(room), config.sarPause);
+    }
+  }
+};
+
+function act(room, me, type, data) {
+  if (!Object.hasOwn(ACTIONS, type)) throw new Refused('Unknown move.');
+  ACTIONS[type](room, me, data);
+  broadcast(room);
+}
+
+/* ---------- Saving and reloading ---------- */
+
+// Plain data only: open connections are dropped and Sets become arrays.
+function serialize(room) {
+  const { members, round, onChange, ...rest } = room;
+  return {
+    ...rest,
+    members: [...members].map(([token, m]) => [token, { name: m.name, seat: m.seat }]),
+    round: round && { ...round, seen: [...round.seen], voids: round.voids.map(v => [...v]) }
+  };
+}
+
+function revive(saved, onChange) {
+  const round = saved.round;
+  return {
+    ...saved, onChange,
+    members: new Map(saved.members.map(([token, m]) => [token, { ...m, conns: new Set() }])),
+    round: round && { ...round, seen: new Set(round.seen), voids: round.voids.map(v => new Set(v)) }
+  };
+}
+
+module.exports = {
+  Refused, config, newCode, createRoom, joinRoom, getMember, isEmpty,
+  connect, act, resume, serialize, revive
+};

@@ -1,0 +1,9 @@
+# Hosting settings for render.com. Rooms live in memory, so run exactly one instance.
+services:
+  - type: web
+    name: rung-court-piece
+    runtime: node
+    plan: free
+    buildCommand: "true"
+    startCommand: node server.js
+    healthCheckPath: /

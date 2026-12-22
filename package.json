@@ -1,0 +1,8 @@
+{
+  "name": "rung-court-piece",
+  "private": true,
+  "version": "2.0.0",
+  "type": "commonjs",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=20" }
+}
