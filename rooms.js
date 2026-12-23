@@ -129,8 +129,9 @@ function dealTo(round, size) {
   for (let i = 0; i < 4; i++) { R.deal(round, seat, size); seat = R.nextSeat(seat); }
 }
 
-function startGame(room) {
-  room.dealer = room.dealer === null ? randomInt(4) : R.nextSeat(room.dealer);
+// again: a cancelled deal is repeated with the same dealer and caller.
+function startGame(room, again = false) {
+  if (!again) room.dealer = room.dealer === null ? randomInt(4) : R.nextSeat(room.dealer);
   room.round = R.createRound(room.dealer, R.shuffle(R.makeDeck(), randomInt));
   room.round.taken = [[], []];
   room.game++;
@@ -145,6 +146,21 @@ function startGame(room) {
   dealTo(room.round, 5);
   room.phase = 'calling';
 }
+
+// Once every card is dealt, seven or more Rung cards in one hand cancels the deal.
+function startPlay(room) {
+  const seat = R.heavySeat(room.round);
+  if (seat < 0) { room.phase = 'playing'; return; }
+  const count = room.round.hands[seat].filter(c => c.suit === room.round.trump).length;
+  room.event = { type: 'redeal', seat, count };
+  room.phase = 'redeal';
+  redealLater(room);
+}
+
+// Long enough to read a card or a notice.
+const showPause = () => config.sarPause * 3;
+const cutLater = room => setTimeout(() => { startPlay(room); broadcast(room); }, showPause());
+const redealLater = room => setTimeout(() => { startGame(room, true); broadcast(room); }, showPause());
 
 function settleSar(room) {
   const r = room.round;
@@ -165,6 +181,8 @@ function showResultLater(room, next) {
 
 // A host that reloads a saved room has lost its pauses, so start them again.
 function resume(room) {
+  if (room.phase === 'cut') cutLater(room);
+  if (room.phase === 'redeal') redealLater(room);
   if (room.phase === 'sar') setTimeout(() => settleSar(room), config.sarPause);
   if (room.phase === 'settled') showResultLater(room, room.round.over ? 'over' : 'decide');
 }
@@ -203,12 +221,20 @@ const ACTIONS = {
     const r = room.round;
     if (room.phase !== 'calling') throw new Refused('The Rung is already set.');
     if (me.seat !== r.caller) throw new Refused('Only the caller picks the Rung.');
-    if (!R.SUITS.includes(suit)) throw new Refused('No such suit.');
-    r.trump = suit;
+    if (suit !== 'last' && !R.SUITS.includes(suit)) throw new Refused('No such suit.');
     dealTo(r, 4);
     dealTo(r, 4);
-    room.event = { type: 'trump' };
-    room.phase = 'playing';
+    if (suit !== 'last') {
+      r.trump = suit;
+      room.event = { type: 'trump' };
+      return startPlay(room);
+    }
+    // The caller leaves it to their 13th card, which everyone is shown once.
+    const card = r.hands[r.caller].at(-1);
+    r.trump = card.suit;
+    room.event = { type: 'trump', card: card.id };
+    room.phase = 'cut';
+    cutLater(room);
   },
   decide(room, me, { choice }) {
     if (room.phase !== 'decide') throw new Refused('There is nothing to decide now.');

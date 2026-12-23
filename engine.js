@@ -30,6 +30,10 @@
   // After that win, play stops until the players choose to end or to play all 13 Sars.
   const needsDecision = round => round.winner !== null && !round.over && round.decision === null;
 
+  // One player holding this many Rung cards cancels the deal.
+  const REDEAL_TRUMPS = 7;
+  const heavySeat = round => round.hands.findIndex(h => h.filter(c => c.suit === round.trump).length >= REDEAL_TRUMPS);
+
   const teamOf = seat => seat % 2;
   const nextSeat = seat => (seat + 1) % 4;
   const rankLabel = r => RANK_LABEL[r] || String(r);
@@ -249,6 +253,6 @@
 
   root.Rung = {
     SUITS, SARS, SARS_TO_WIN, STREAK_TO_CLAIM, needsDecision, decide, isCompulsoryPot, isNoClaimSar, isFinalSar, sarNumber, teamOf, nextSeat, rankLabel, makeDeck, shuffle, createRound, deal,
-    legalCards, beats, winningPlay, playCard, resolveSar, chooseTrump, chooseCard
+    REDEAL_TRUMPS, heavySeat, legalCards, beats, winningPlay, playCard, resolveSar, chooseTrump, chooseCard
   };
 })(typeof window !== 'undefined' ? window : globalThis);

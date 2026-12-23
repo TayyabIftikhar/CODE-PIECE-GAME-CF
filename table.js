@@ -422,7 +422,18 @@
   const trumpHTML = () =>
     `<h2 id="panelTitle">Call the Rung</h2><p>Pick a trump suit from your first 5 cards.</p>
      <div class="suits">${['spades', 'hearts', 'clubs', 'diamonds'].map(s =>
-      `<button type="button" value="${s}" class="${colour(s)}">${icon(s)}<span>${title(s)}</span></button>`).join('')}</div>`;
+      `<button type="button" value="${s}" class="${colour(s)}">${icon(s)}<span>${title(s)}</span></button>`).join('')}</div>
+     <button type="button" class="lastCard" value="last">Use my 13th card</button>`;
+
+  // The caller's 13th card, shown to everyone when it decides the Rung.
+  const cutHTML = (card, caller) =>
+    `<h2 id="panelTitle">The Rung is ${title(card.suit)}</h2>
+     <p>${esc(who(caller))} ${verb(caller, 'let your', 'let their')} 13th card decide.</p>
+     <div class="cut mini ${colour(card.suit)}" role="img" aria-label="${R.rankLabel(card.r)} of ${card.suit}">${faceHTML(card)}</div>`;
+
+  const redealHTML = (seat, count) =>
+    `<h2 id="panelTitle">New deal</h2>
+     <p>${esc(who(seat))} ${verb(seat, 'have', 'has')} ${count} Rung cards. The cards are dealt again, with the same dealer and caller.</p>`;
 
   const score = () => {
     const { captured, winner } = T.round;
@@ -481,6 +492,6 @@
 
   window.Table = {
     state: T, $, esc, who, teamName, title, sortHand, render, snapLayout, clearFaces, swapCards,
-    say, turnHint, wonText, sarText, showPanel, hidePanel, showPeek, hidePeek, sarsHTML, trumpHTML, decideHTML, resultHTML
+    say, turnHint, wonText, sarText, showPanel, hidePanel, showPeek, hidePeek, sarsHTML, trumpHTML, cutHTML, redealHTML, decideHTML, resultHTML
   };
 })();

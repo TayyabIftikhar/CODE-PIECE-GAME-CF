@@ -73,17 +73,20 @@
     draw();
   }
 
+  // Returns the last card the caller received, noted before their hand is sorted.
   async function dealBatch(size, alive) {
     const round = T.round;
-    let seat = round.caller;
+    let seat = round.caller, last;
     for (let i = 0; i < 4; i++) {
       R.deal(round, seat, size);
+      if (seat === round.caller) last = round.hands[seat].at(-1);
       if (isHuman(seat)) sortHand(round.hands[seat]);
       render();
       await sleep(DEAL_PACE);
       if (!alive()) return;
       seat = R.nextSeat(seat);
     }
+    return last;
   }
 
   async function playGame(dealer, alive) {
@@ -117,17 +120,39 @@
       suit = R.chooseTrump(round.hands[round.caller]);
     }
     if (!alive()) return;
-    round.trump = suit;
+    const byCard = suit === 'last';
     T.active = null;
-    say(`${title(suit)} is the Rung.`);
-    render();
-    await sleep(1000);
-    if (!alive()) return;
+    if (!byCard) {
+      round.trump = suit;
+      say(`${title(suit)} is the Rung.`);
+      render();
+      await sleep(1000);
+      if (!alive()) return;
+    }
     await dealBatch(4, alive);
     if (!alive()) return;
-    await dealBatch(4, alive);
+    const card = await dealBatch(4, alive);
     if (!alive()) return;
     await sleep(400);
+    if (!alive()) return;
+    if (byCard) {
+      round.trump = card.suit;
+      say(`${title(card.suit)} is the Rung.`);
+      render();
+      showPanel(Table.cutHTML(card, round.caller), () => {});
+      await sleep(3500);
+      if (!alive()) return;
+      hidePanel();
+    }
+    const heavy = R.heavySeat(round);
+    if (heavy >= 0) {
+      if (shared) T.revealed = false;
+      say('This deal is cancelled.');
+      render();
+      const count = round.hands[heavy].filter(c => c.suit === round.trump).length;
+      await ask(Table.redealHTML(heavy, count) + '<button type="button" class="primary">Deal again</button>');
+      return 'redeal';
+    }
 
     while (!round.over) {
       for (let i = 0; i < 4; i++) {
@@ -200,8 +225,8 @@
     T.offline = [false, false, false, false];
     let dealer = Math.floor(Math.random() * 4);
     while (alive()) {
-      await playGame(dealer, alive);
-      dealer = R.nextSeat(dealer);
+      // A cancelled deal is repeated with the same dealer and caller.
+      if (await playGame(dealer, alive) !== 'redeal') dealer = R.nextSeat(dealer);
     }
   }
 

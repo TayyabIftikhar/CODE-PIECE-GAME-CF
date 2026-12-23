@@ -163,6 +163,12 @@
         hidePanel();
         say(`${who(round.caller)} is choosing the Rung.`);
       }
+    } else if (s.phase === 'cut') {
+      say(`${title(round.trump)} is the Rung.`);
+      showPanel(Table.cutHTML(DECK[s.event.card], round.caller), () => {});
+    } else if (s.phase === 'redeal') {
+      say('This deal is cancelled.');
+      showPanel(Table.redealHTML(s.event.seat, s.event.count), () => {});
     } else if (s.phase === 'playing') {
       hidePanel();
       T.active = round.turn;

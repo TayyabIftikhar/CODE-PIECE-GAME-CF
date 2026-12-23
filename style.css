@@ -180,6 +180,8 @@ svg.s { width: 1em; height: 1em; fill: currentColor; display: block; }
   border: 2px solid #ddd0b3; border-radius: 9px; background: #fff; font-size: 14px;
 }
 .suits .s { font-size: 40px; }
+.lastCard { margin-top: 12px; padding: 9px 18px; border: 2px solid #8e1d35; border-radius: 8px; background: #fff; color: #8e1d35; font-weight: 600; }
+.lastCard:hover { background: #fff6df; }
 .suits button:hover { border-color: currentColor; background: #fff6df; }
 .panel :focus-visible, dialog :focus-visible { outline-color: #1d3a63; }
 .result { display: flex; justify-content: center; gap: 34px; margin-top: 14px; }
@@ -243,6 +245,7 @@ dialog {
   --cw: 66px; position: relative; width: var(--cw); height: calc(var(--cw) / .7);
   background: #fff; border-radius: 6px; box-shadow: 0 0 0 1px #cdbf9f, 0 1px 3px #0004;
 }
+.mini.cut { --cw: 96px; margin: 14px auto 4px; }
 .won .mini { box-shadow: 0 0 0 3px #d9941a; }
 .won figcaption { font-weight: 700; }
 .allow { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
