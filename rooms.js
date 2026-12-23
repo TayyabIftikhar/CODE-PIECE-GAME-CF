@@ -5,7 +5,7 @@
 require('./engine.js');
 const R = globalThis.Rung;
 
-const PEOPLE_LIMIT = 12;
+const PEOPLE_LIMIT = 8;                  // four players and up to four watching
 const VOTES_NEEDED = 2;                 // first choice to get this many decides end or play on
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';   // no look-alikes
 const config = { sarPause: 1400 };      // ms a finished Sar stays on the table
@@ -44,18 +44,20 @@ function addMember(room, name) {
 function createRoom(code, name, onChange) {
   const room = {
     code, members: new Map(), phase: 'lobby', round: null, onChange,
-    dealer: null, game: 0, matches: [0, 0], plays: 0, votes: {}, peek: null, peekCount: 0,
+    dealer: null, game: 0, matches: [0, 0], lineup: null, plays: 0, votes: {}, peek: null, peekCount: 0,
     event: null, touched: Date.now()
   };
   const token = addMember(room, name);
   return { room, token };
 }
 
+// Anyone may join at any time. Without a seat they watch.
 function joinRoom(room, name) {
-  if (room.phase !== 'lobby') throw new Refused('That game has already started.');
   if (room.members.size >= PEOPLE_LIMIT) {
-    // Make space by dropping people who left without taking a seat.
-    for (const [t, m] of room.members) if (m.seat === null && !m.conns.size) room.members.delete(t);
+    // Make space by dropping people who have left. During a match a player's seat is kept.
+    for (const [t, m] of room.members) {
+      if (!m.conns.size && (m.seat === null || room.phase === 'lobby')) room.members.delete(t);
+    }
     if (room.members.size >= PEOPLE_LIMIT) throw new Refused('That room is full.');
   }
   return addMember(room, name);
@@ -85,7 +87,8 @@ function viewFor(room, member) {
       end: count(room, 'end'), play: count(room, 'play'), needed: VOTES_NEEDED,
       mine: member.seat === null ? null : room.votes[member.seat] || null
     } : null,
-    peek: room.peek && { ...room.peek, sars: member.seat === null ? null : room.peek.sars },
+    peek: member.seat === null ? null : room.peek,      // only players hear about looking back
+    watching: [...room.members.values()].filter(m => m.seat === null && m.conns.size).map(m => m.name),
     seats: [0, 1, 2, 3].map(s => {
       const m = seated(room, s);
       return m ? { name: m.name, online: m.conns.size > 0 } : null;
@@ -134,6 +137,10 @@ function startGame(room) {
   room.plays = 0;
   room.votes = {};
   room.peek = null;
+  // "Matches won" belongs to the people in the seats, so it starts again if they change.
+  const lineup = [0, 1, 2, 3].map(s => [...room.members].find(([, m]) => m.seat === s)[0]);
+  if (room.lineup && room.lineup.join() !== lineup.join()) room.matches = [0, 0];
+  room.lineup = lineup;
   room.event = { type: 'deal' };
   dealTo(room.round, 5);
   room.phase = 'calling';
@@ -164,7 +171,7 @@ function resume(room) {
 
 const ACTIONS = {
   sit(room, me, { seat }) {
-    if (room.phase !== 'lobby') throw new Refused('Teams are fixed once the game starts.');
+    if (room.phase !== 'lobby') throw new Refused('Teams are fixed during a match.');
     if (![0, 1, 2, 3].includes(seat)) throw new Refused('No such seat.');
     const holder = seated(room, seat);
     if (holder && holder !== me) {
@@ -174,7 +181,7 @@ const ACTIONS = {
     me.seat = seat;
   },
   stand(room, me) {
-    if (room.phase !== 'lobby') throw new Refused('Teams are fixed once the game starts.');
+    if (room.phase !== 'lobby') throw new Refused('Teams are fixed during a match.');
     me.seat = null;
   },
   start(room, me) {
@@ -182,6 +189,15 @@ const ACTIONS = {
     if (me.seat === null) throw new Refused('Take a seat first.');
     if (![0, 1, 2, 3].every(s => seated(room, s))) throw new Refused('All four seats must be filled.');
     startGame(room);
+  },
+  // Between matches: back to the seats, so players and watchers can swap places.
+  teams(room, me) {
+    if (room.phase !== 'over') throw new Refused('Teams can change when the match is over.');
+    if (me.seat === null) throw new Refused('Only the four players can do that.');
+    room.phase = 'lobby';
+    room.round = null;
+    room.votes = {};
+    room.peek = null;
   },
   trump(room, me, { suit }) {
     const r = room.round;

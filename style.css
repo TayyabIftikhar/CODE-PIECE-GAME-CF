@@ -211,6 +211,10 @@ svg.s { width: 1em; height: 1em; fill: currentColor; display: block; }
 .actions { grid-column: -2; justify-self: end; display: flex; gap: 8px; }
 .actions button { padding: 6px 12px; border: 1px solid #7a5247; border-radius: 7px; background: none; font-size: 14px; }
 .actions button:hover { background: #452720; }
+#watching { align-self: center; font-size: 14px; white-space: nowrap; }
+.after { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 12px; }
+.after button:not(.primary) { padding: 8px 16px; border: 2px solid #8e1d35; border-radius: 8px; background: #fff; color: #8e1d35; font-weight: 600; }
+.watchers { overflow-wrap: anywhere; }
 
 dialog {
   margin: auto; border: 0; border-radius: 12px; padding: 24px 28px; max-width: min(560px, calc(100vw - 24px));

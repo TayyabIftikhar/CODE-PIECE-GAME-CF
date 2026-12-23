@@ -57,6 +57,7 @@
     <div class="seat" id="seat0"></div>
     <p id="message" role="status" aria-live="polite"></p>
     <div class="actions">
+      <span id="watching" hidden></span>
       <button type="button" id="rulesBtn">Rules</button>
       <button type="button" id="modeBtn">Mode</button>
       <button type="button" id="newBtn">New match</button>
@@ -83,7 +84,7 @@
   <dialog id="modes" aria-labelledby="modesTitle">
     <h2 id="modesTitle">Who is playing?</h2>
     <div class="modes">
-      <button type="button" value="online"><b>4 players online</b><span>Each player on their own laptop or phone, in a private room.</span></button>
+      <button type="button" value="online"><b>4 players online</b><span>Each player on their own laptop or phone, in a private room. Up to 4 more can watch.</span></button>
       <button type="button" value="shared"><b>4 players, one laptop</b><span>Pass the laptop each turn. Cards stay hidden until you ask to see them.</span></button>
       <button type="button" value="bots"><b>Me and 3 bots</b><span>You sit South with North as your partner.</span></button>
     </div>

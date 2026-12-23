@@ -110,6 +110,7 @@
     const p = s.peek;
     const pending = p && !p.sars && p.refused === null;
     T.onPeek = s.you === null || pending ? null : () => act('peekAsk');
+    if (s.you === null) Table.hidePeek();     // a player who now only watches
     T.peekNote = pending ? `${p.allowed.length} of 4 allowed`
       : p && p.refused !== null && p.refused !== p.by ? `${who(p.refused)} said no` : '';
     if (s.you === null) return;
@@ -147,6 +148,7 @@
     T.active = null;
     T.round = s.round && s.phase !== 'lobby' ? buildRound(s) : null;
     showPeekState(s);
+    showWatching(s.watching);
 
     if (s.phase === 'lobby') { showLobby(s); render(); return; }
     const round = T.round;
@@ -189,17 +191,24 @@
         s.you === null || v.mine !== null), b => act('decide', { choice: b.value }));
     } else if (s.phase === 'over') {
       say('Match over.');
-      showPanel(Table.resultHTML(s.you === null ? '' : '<button type="button" class="primary">Deal the next match</button>'),
-        () => act('start'));
+      showPanel(Table.resultHTML(s.you === null ? '<p>The players choose what happens next.</p>'
+        : '<div class="after"><button type="button" class="primary" value="start">Deal the next match</button><button type="button" value="teams">Change teams</button></div>'),
+      b => act(b.value));
     }
     render();
   }
 
   const inviteLink = () => `${inviteBase}/?room=${room.code}`;
 
+  function showWatching(names) {
+    $('watching').hidden = !names.length || (last && last.phase === 'lobby');
+    $('watching').textContent = `Watching ${names.length}`;
+    $('watching').title = names.join(', ');
+  }
+
   function showLobby(s) {
     const filled = s.seats.filter(Boolean).length;
-    say(s.you === null ? 'Pick a seat. Partners sit opposite each other.'
+    say(s.you === null ? (filled < 4 ? 'Pick a seat. Partners sit opposite each other.' : 'All seats are taken. You are watching.')
       : filled < 4 ? `Waiting for ${4 - filled} more.` : 'Everyone is seated.');
     const seat = i => {
       const p = s.seats[i];
@@ -213,6 +222,8 @@
       <p>Send this link to the other players:</p>
       <div class="invite"><input id="inviteLink" readonly aria-label="Invitation link" value="${esc(inviteLink())}"><button type="button" value="copy">Copy</button></div>
       <div class="chairs">${[2, 3, 1, 0].map(seat).join('')}<span class="versus">Partners sit opposite</span></div>
+      <p class="watchers"><b>Watching (${s.watching.length}):</b> ${s.watching.length ? s.watching.map(esc).join(', ') : 'nobody yet'}</p>
+      ${s.matches[0] + s.matches[1] ? `<p>Matches won: ${s.matches[0]} to ${s.matches[1]}. Changing who sits where starts this again.</p>` : ''}
       <button type="button" class="primary" value="start" ${filled === 4 && s.you !== null ? '' : 'disabled'}>Start the game</button>`,
     b => {
       if (b.value === 'copy') {
@@ -284,6 +295,7 @@
     T.onPeek = null;
     T.matches = [0, 0];
     T.peekNote = '';
+    $('watching').hidden = true;
     T.round = null;
     T.onPick = null;
     hidePanel();
@@ -296,7 +308,8 @@
     join: async (name, code) => {
       code = code.trim().toUpperCase();
       const token = recall(code);
-      if (token) return connect({ code, token });   // already in this room: take the same seat
+      // Already in this room: take the same seat. A place given up while away is joined afresh.
+      if (token && (await fetch(`/api/seat?room=${code}&token=${encodeURIComponent(token)}`)).ok) return connect({ code, token });
       connect(await post('/api/join', { name, room: code }));
     },
     resume(code) {
