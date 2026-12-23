@@ -298,27 +298,14 @@
 
   for (const t of [0, 1]) $('meter' + t).innerHTML = '<i></i>'.repeat(R.SARS);
 
-  function potNote(round) {
-    const n = R.sarNumber(round);
-    if (round.over) return round.pile.length ? 'Left unclaimed' : 'All claimed';
-    if (R.isCompulsoryPot(n)) return 'Opens after Sar 1';
-    if (R.isNoClaimSar(n)) return 'No claim on Sar 12';
-    if (R.isFinalSar(n)) return 'Sar 13 takes it all';
-    const seat = round.streak.findIndex(s => s > 0);
-    return seat < 0 ? 'No streak yet' : `${round.streak[seat]} of ${R.STREAK_TO_CLAIM}: ${who(seat)}`;
-  }
-
   function render() {
     const round = T.round;
     for (const t of [0, 1]) {
-      const claims = round ? round.claims.filter(c => c.team === t).length : 0;
       const captured = round ? round.captured[t] : 0;
-      const wins = round ? round.wins[t] : 0;
       $('team' + t).textContent = teamName(t);
       $('cap' + t).textContent = captured;
       $('matches' + t).textContent = T.matches[t];
       [...$('meter' + t).children].forEach((el, i) => el.classList.toggle('on', i < captured));
-      $('tally' + t).textContent = `${plural(wins, 'Sar')} won · ${plural(claims, 'pot')} claimed`;
     }
 
     const trump = round && round.trump;
@@ -340,19 +327,13 @@
       $('rangBy').textContent = 'Not called yet';
     }
 
-    $('pileCount').textContent = round ? round.pile.length : 0;
-    $('potTitle').textContent = round ? `Pot · Sar ${R.sarNumber(round)} of ${R.SARS}` : 'Pot';
-    $('pileWho').textContent = round ? potNote(round) : 'Empty';
-    const streaker = round ? round.streak.findIndex(s => s > 0) : -1;
-    $('pile').className = 'pile' + (streaker < 0 ? '' : R.teamOf(streaker) ? ' them' : ' us');
+    $('sarTitle').textContent = round ? `Sar ${R.sarNumber(round)} of ${R.SARS}` : '';
 
-    // The senior is whoever won the latest Sar; the previous one won the Sar before it.
+    // The senior is whoever won the latest Sar.
     $('seniors').hidden = !round;
-    [['seniorNow', -1], ['seniorBefore', -2]].forEach(([id, back]) => {
-      const seat = round ? round.seniors.at(back) : undefined;
-      $(id).textContent = seat === undefined ? 'None yet' : who(seat);
-      $(id).className = seat === undefined ? '' : R.teamOf(seat) ? 'them' : 'us';
-    });
+    const senior = round ? round.seniors.at(-1) : undefined;
+    $('seniorNow').textContent = senior === undefined ? 'None yet' : who(senior);
+    $('seniorNow').className = senior === undefined ? '' : R.teamOf(senior) ? 'them' : 'us';
 
     $('seniors').disabled = !(T.onPeek && round && round.seniors.length);
     $('seniors').title = $('seniors').disabled ? '' : 'Ask to see the last 2 Sars';

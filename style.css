@@ -45,13 +45,12 @@ svg.s { width: 1em; height: 1em; fill: currentColor; display: block; }
 .meter i { height: 6px; border-radius: 2px; background: #51352e; transition: background .3s; }
 .meter i.on { background: var(--c); }
 .meter i:nth-child(8) { grid-column: 9; }  /* gap after the 7th: a majority of 13 */
-.tally { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
-.team-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; }
+.team-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 12px; }
 .matches { color: var(--muted); font-size: 13px; white-space: nowrap; }
 .matches b { color: var(--c); font-size: 15px; }
-.middle { display: flex; gap: 26px; }
-.rang, .pile { display: flex; align-items: center; gap: 10px; }
-.rang p, .pile p { display: grid; min-width: 112px; }
+.middle { display: flex; align-items: center; gap: 26px; }
+.rang { display: flex; align-items: center; gap: 10px; }
+.rang p { display: grid; min-width: 112px; }
 .middle b { font: 600 17px/1.2 var(--serif); }
 .middle p span { font-size: 13px; color: var(--muted); }
 .rang-disc {
@@ -63,15 +62,6 @@ svg.s { width: 1em; height: 1em; fill: currentColor; display: block; }
 .rang-disc [lang] { font: 20px/1 "Urdu Typesetting", "Noto Nastaliq Urdu", "Noto Naskh Arabic", serif; }
 .rang.called .rang-disc { animation: call .5s ease-out; }
 @keyframes call { from { transform: scale(1.7); } }
-.pile { --c: var(--muted); }
-.pile.us { --c: var(--us); }
-.pile.them { --c: var(--them); }
-.pile-count {
-  display: grid; place-items: center; width: 38px; height: 52px; border-radius: 6px;
-  border: 2px solid var(--c); color: var(--c);
-  font: 700 24px/1 var(--serif); font-variant-numeric: lining-nums;
-}
-.pile.us p span, .pile.them p span { color: var(--c); }
 
 /* Top-left corner of the table; a line in the scoreboard on phones */
 .hud { position: relative; }
@@ -307,7 +297,6 @@ dialog form[method] button:not(.primary), .row button:not(.primary) { padding: 9
     gap: 18px; padding: 0; background: none; font-size: 12px;
   }
   .rang-disc { width: 38px; height: 38px; font-size: 22px; }
-  .pile-count { width: 30px; height: 40px; font-size: 20px; }
   .bar { grid-template-columns: 1fr auto; padding: 8px 12px; gap: 6px; }
   #message { grid-column: 1 / -1; grid-row: 1; font-size: 16px; min-height: 2.5em; display: grid; place-items: center; }
 }
@@ -322,12 +311,11 @@ dialog form[method] button:not(.primary), .row button:not(.primary) { padding: 9
   .middle b { font-size: 14px; }
   .team-top { flex-wrap: nowrap; gap: 6px; }
   .tricks b { font-size: 21px; }
-  .tally, .tricks, .middle p span { font-size: 12px; }
-  .rang p, .pile p { min-width: 0; }
-  .rang, .pile { flex: 0 1 auto; min-width: 0; }
-  .rang-disc, .pile-count { flex: none; }
+  .tricks, .middle p span { font-size: 12px; }
+  .rang p { min-width: 0; }
+  .rang { flex: 0 1 auto; min-width: 0; }
+  .rang-disc { flex: none; }
   .middle p span, .middle b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .tally { white-space: nowrap; font-size: 11px; }
   .matches { font-size: 12px; }
   .suits { gap: 6px; }
   .suits button { min-width: 68px; }
