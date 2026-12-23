@@ -1,6 +1,8 @@
-// Cloudflare settings. The name is part of the link: code-piece-game.<your-name>.workers.dev
+// Cloudflare settings. The name is part of the link: rang-club.<your-name>.workers.dev
 {
-  "name": "code-piece-game",
+  "name": "rang-club",
+  "workers_dev": true,          // keep the .workers.dev address switched on
+  "preview_urls": false,
   "main": "worker.mjs",
   "compatibility_date": "2026-09-01",
   "compatibility_flags": ["enable_request_signal"],

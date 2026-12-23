@@ -11,7 +11,7 @@ const { Refused } = rooms;
 const PORT = Number(process.env.PORT) || 8420;
 const HOST = process.env.HOST || '0.0.0.0';
 const ROOM_LIMIT = 500;
-const ROOM_IDLE = 6 * 60 * 60 * 1000;   // forget rooms unused for 6 hours
+const ROOM_IDLE = 10 * 60 * 1000;   // delete a room 10 minutes after everyone has left
 rooms.config.sarPause = Number(process.env.SAR_PAUSE) || rooms.config.sarPause;
 
 const FILES = {
@@ -131,7 +131,7 @@ setInterval(() => {
   for (const [code, room] of open) {
     if (rooms.isEmpty(room) && Date.now() - room.touched > ROOM_IDLE) open.delete(code);
   }
-}, 10 * 60 * 1000).unref();
+}, 30 * 1000).unref();
 
 server.on('error', err => {
   console.error(err.code === 'EADDRINUSE'

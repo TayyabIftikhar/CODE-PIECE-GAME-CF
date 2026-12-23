@@ -4,7 +4,8 @@
 import rooms from './rooms.js';
 
 const { Refused } = rooms;
-const ROOM_IDLE = 6 * 60 * 60 * 1000;   // forget rooms unused for 6 hours
+const ROOM_IDLE = 10 * 60 * 1000;   // delete a room 10 minutes after everyone has left
+const CHECK = 60 * 1000;            // how often a room in use is noted as still in use
 const GONE = 'That room does not exist any more.';
 
 const json = (status, data) => new Response(JSON.stringify(data), {
@@ -69,7 +70,9 @@ export class Room {
     this.room = null;
     this.save = room => {
       // A late timer or connection must not bring back a room that was cleared.
-      if (this.room === room) ctx.storage.put('room', rooms.serialize(room));
+      if (this.room !== room) return;
+      ctx.storage.put('room', rooms.serialize(room));
+      ctx.storage.setAlarm(rooms.isEmpty(room) ? room.touched + ROOM_IDLE : Date.now() + CHECK);
     };
     ctx.blockConcurrencyWhile(async () => {
       const saved = await ctx.storage.get('room');
@@ -101,7 +104,6 @@ export class Room {
       const { room, token } = rooms.createRoom(data.code, data.name, this.save);
       this.room = room;
       this.save(room);
-      await this.ctx.storage.setAlarm(Date.now() + ROOM_IDLE);
       return json(200, { code: room.code, token });
     }
     if (url.pathname === '/api/join') {
@@ -144,7 +146,7 @@ export class Room {
     });
   }
 
-  // Runs hours later: clear a room nobody is using, otherwise check again later.
+  // Clear a room everyone has left, otherwise set the next check.
   async alarm() {
     const room = this.room;
     if (!room) return;
@@ -152,7 +154,9 @@ export class Room {
       this.room = null;
       await this.ctx.storage.deleteAll();
     } else {
-      await this.ctx.storage.setAlarm(Date.now() + ROOM_IDLE);
+      // Noting the time while players are here means a restart does not count against them.
+      if (!rooms.isEmpty(room)) room.touched = Date.now();
+      this.save(room);
     }
   }
 }
