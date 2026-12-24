@@ -100,7 +100,9 @@ function viewFor(room, member) {
       counts: r.hands.map(h => h.length),
       pile: r.pile.map(ids), taken: r.taken.map(ids),
       wins: r.wins, captured: r.captured, streak: r.streak, claims: r.claims, seniors: r.seniors,
-      sarsPlayed: r.sarsPlayed, over: r.over, winner: r.winner, decision: r.decision
+      sarsPlayed: r.sarsPlayed, over: r.over, winner: r.winner, decision: r.decision,
+      // Everyone's unplayed cards, only once a match has ended early.
+      shown: room.phase === 'over' && r.hands.some(h => h.length) ? r.hands.map(ids) : null
     }
   };
 }

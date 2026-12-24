@@ -104,6 +104,7 @@
   /* ---------- Showing a state ---------- */
 
   let last = null;
+  let seenLeft = null;       // game whose unplayed cards this player has finished looking at
   let peekSeen = null;       // id of the approved request this player has already opened
 
   function showPeekState(s) {
@@ -146,6 +147,7 @@
     T.onPick = null;
     T.highlight = null;
     T.active = null;
+    if (s.phase !== 'over') Table.hideLeft();
     T.round = s.round && s.phase !== 'lobby' ? buildRound(s) : null;
     showPeekState(s);
     showWatching(s.watching);
@@ -195,6 +197,11 @@
       showPanel(Table.decideHTML(
         `The first choice to get ${v.needed} votes is used. End: ${v.end}. Play on: ${v.play}.${v.mine ? ' You have chosen.' : ''}`,
         s.you === null || v.mine !== null), b => act('decide', { choice: b.value }));
+    } else if (s.phase === 'over' && s.round.shown && seenLeft !== s.game) {
+      // Each person looks for as long as they like, then presses Finish on their own screen.
+      hidePanel();
+      say('Match over. These cards were not played.');
+      Table.showLeft(s.round.shown, () => { seenLeft = s.game; show(last); });
     } else if (s.phase === 'over') {
       say('Match over.');
       showPanel(Table.resultHTML(s.you === null ? '<p>The players choose what happens next.</p>'
@@ -296,13 +303,14 @@
     if (!room) return;
     if (!quiet && last && last.phase === 'lobby' && last.you !== null) act('stand');
     stream.close();
-    stream = room = last = shown = peekSeen = null;
+    stream = room = last = shown = peekSeen = seenLeft = null;
     Table.hidePeek();
     T.onPeek = null;
     T.matches = [0, 0];
     T.peekNote = '';
     $('watching').hidden = true;
     T.round = null;
+    Table.hideLeft();
     T.onPick = null;
     hidePanel();
     say('');

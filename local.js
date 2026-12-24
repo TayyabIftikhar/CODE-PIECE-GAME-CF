@@ -204,6 +204,13 @@
     }
 
     if (!alive()) return;
+    // Ended before Sar 13: show what everyone was still holding.
+    if (round.hands.some(hand => hand.length)) {
+      say('Match over. These cards were not played.');
+      render();
+      await new Promise(done => Table.showLeft(round.hands.map(hand => hand.map(c => c.id)), done));
+      if (!alive()) return;
+    }
     T.matches[round.winner]++;
     say('Match over.');
     render();
@@ -234,6 +241,7 @@
     game++;
     hidePanel();
     Table.hidePeek();
+    Table.hideLeft();
     T.onPick = null;
     T.onPeek = null;
   }

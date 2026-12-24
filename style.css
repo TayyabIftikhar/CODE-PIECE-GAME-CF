@@ -236,6 +236,19 @@ dialog {
   background: #fff; border-radius: 6px; box-shadow: 0 0 0 1px #cdbf9f, 0 1px 3px #0004;
 }
 .mini.cut { --cw: 96px; margin: 14px auto 4px; }
+.hand-left { margin-top: 10px; }
+.hand-left h3 { font: 600 16px/1.3 var(--serif); }
+.hand-left h3.us { color: #8a5a00; }
+.hand-left h3.them { color: #8e1d35; }
+.fan { display: flex; justify-content: center; margin-top: 4px; }
+.fan .mini { --cw: clamp(54px, 17vw, 84px); flex: none; }
+.fan .mini + .mini { margin-left: calc(var(--cw) * -.3); }
+/* Wide screens: two hands a row, so all four fit without scrolling. */
+@media (min-width: 700px) {
+  #left { width: min(760px, 94vw); max-width: 94vw; }
+  .hands-left { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
+  .fan .mini { --cw: clamp(54px, 12vh, 80px); }
+}
 .won .mini { box-shadow: 0 0 0 3px #d9941a; }
 .won figcaption { font-weight: 700; }
 .allow { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }

@@ -275,7 +275,7 @@
     }));
 
     round.pile.forEach((trick, t) => trick.forEach((c, i) => put(c, {
-      x: cx + tilt(c.id) * 0.4, y: cy - t * 1.5, rot: tilt(c.id) * 2, z: 65 + (t * 4 + i) / 3 | 0, scale: 0.42
+      x: cx + tilt(c.id) * 0.4, y: cy - t * 1.5, rot: tilt(c.id) * 2, z: 65 + (t * 4 + i) / 3 | 0, scale: 0.42, up: true
     })));
 
     // Captured tricks fly up to the scoreboard of the team that took them.
@@ -469,10 +469,30 @@
       }).join('')}</div></section>`).join('')}
      <div class="row"><button type="button" class="primary" value="close">${esc(closeText)}</button></div>`;
 
+  /* ---------- Unplayed cards, after a match ends early ---------- */
+
+  $('left').addEventListener('cancel', e => e.preventDefault());
+  // hands holds card ids, one list per seat.
+  function showLeft(hands, onFinish) {
+    $('left').innerHTML = `<h2 id="leftTitle">Cards not played</h2>
+      <div class="hands-left">${[0, 1, 2, 3].map(i => (T.view + i) % 4).map(seat => `<section class="hand-left">
+        <h3 class="${R.teamOf(seat) ? 'them' : 'us'}">${esc(who(seat))}</h3>
+        <div class="fan">${sortHand(hands[seat].map(id => DECK[id])).map(card => `<div class="mini ${colour(card.suit)}" role="img"
+          aria-label="${R.rankLabel(card.r)} of ${card.suit}">${faceHTML(card)}</div>`).join('')}</div></section>`).join('')}</div>
+      <div class="row"><button type="button" class="primary">Finish</button></div>`;
+    $('left').onclick = e => {
+      if (!e.target.closest('button')) return;
+      hideLeft();
+      onFinish();
+    };
+    if (!$('left').open) $('left').showModal();
+  }
+  function hideLeft() { if ($('left').open) $('left').close(); }
+
   new ResizeObserver(layout).observe($('stage'));
 
   window.Table = {
     state: T, $, esc, who, teamName, title, sortHand, render, snapLayout, clearFaces, swapCards,
-    say, turnHint, wonText, sarText, showPanel, hidePanel, showPeek, hidePeek, sarsHTML, trumpHTML, cutHTML, redealHTML, decideHTML, resultHTML
+    say, turnHint, wonText, sarText, showPanel, hidePanel, showPeek, hidePeek, showLeft, hideLeft, sarsHTML, trumpHTML, cutHTML, redealHTML, decideHTML, resultHTML
   };
 })();
