@@ -149,7 +149,7 @@ function startGame(room, again = false) {
   room.phase = 'calling';
 }
 
-// Once every card is dealt, seven or more Rung cards in one hand cancels the deal.
+// Once every card is dealt, seven or more Rang cards in one hand cancels the deal.
 function startPlay(room) {
   const seat = R.heavySeat(room.round);
   if (seat < 0) { room.phase = 'playing'; return; }
@@ -221,8 +221,8 @@ const ACTIONS = {
   },
   trump(room, me, { suit }) {
     const r = room.round;
-    if (room.phase !== 'calling') throw new Refused('The Rung is already set.');
-    if (me.seat !== r.caller) throw new Refused('Only the caller picks the Rung.');
+    if (room.phase !== 'calling') throw new Refused('The Rang is already set.');
+    if (me.seat !== r.caller) throw new Refused('Only the caller picks the Rang.');
     if (suit !== 'last' && !R.SUITS.includes(suit)) throw new Refused('No such suit.');
     dealTo(r, 4);
     dealTo(r, 4);

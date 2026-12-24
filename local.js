@@ -110,11 +110,11 @@
     if (isHuman(round.caller)) {
       await handOver(round.caller, alive);
       if (!alive()) return;
-      say(shared ? `${who(round.caller)} calls the Rung.` : 'Your call.');
+      say(shared ? `${who(round.caller)} calls the Rang.` : 'Your call.');
       render();
       suit = await ask(Table.trumpHTML());
     } else {
-      say(`${who(round.caller)} is choosing the Rung.`);
+      say(`${who(round.caller)} is choosing the Rang.`);
       render();
       await sleep(1100);
       suit = R.chooseTrump(round.hands[round.caller]);
@@ -124,7 +124,7 @@
     T.active = null;
     if (!byCard) {
       round.trump = suit;
-      say(`${title(suit)} is the Rung.`);
+      say(`${title(suit)} is the Rang.`);
       render();
       await sleep(1000);
       if (!alive()) return;
@@ -137,7 +137,7 @@
     if (!alive()) return;
     if (byCard) {
       round.trump = card.suit;
-      say(`${title(card.suit)} is the Rung.`);
+      say(`${title(card.suit)} is the Rang.`);
       render();
       showPanel(Table.cutHTML(card, round.caller), () => {});
       await sleep(3500);

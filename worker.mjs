@@ -1,4 +1,4 @@
-/* Rung online on Cloudflare. The page files are served as static assets (see wrangler.jsonc);
+/* Rang online on Cloudflare. The page files are served as static assets (see wrangler.jsonc);
    this file handles /api/. Each room is one Durable Object, saved after every change, so it
    survives Cloudflare restarting it. The room rules are in rooms.js. */
 import rooms from './rooms.js';

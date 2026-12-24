@@ -204,8 +204,10 @@ svg.s { width: 1em; height: 1em; fill: currentColor; display: block; }
 .actions button { padding: 6px 12px; border: 1px solid #7a5247; border-radius: 7px; background: none; font-size: 14px; }
 .actions button:hover { background: #452720; }
 #watching { align-self: center; font-size: 14px; white-space: nowrap; }
-.after { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 12px; }
-.after button:not(.primary) { padding: 8px 16px; border: 2px solid #8e1d35; border-radius: 8px; background: #fff; color: #8e1d35; font-weight: 600; }
+.after { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+@media (max-width: 430px) { .after { grid-template-columns: 1fr; } }
+.after button { white-space: nowrap; margin: 0; padding: 10px 8px; font-size: 15px; border: 2px solid #8e1d35; border-radius: 8px; font-weight: 600; }
+.after button:not(.primary) { background: #fff; color: #8e1d35; }
 .watchers { overflow-wrap: anywhere; }
 
 dialog {
@@ -241,13 +243,24 @@ dialog {
 .hand-left h3.us { color: #8a5a00; }
 .hand-left h3.them { color: #8e1d35; }
 .fan { display: flex; justify-content: center; margin-top: 4px; }
-.fan .mini { --cw: clamp(54px, 17vw, 84px); flex: none; }
+.fan .mini { --cw: clamp(30px, min(15vw, 8vh), 80px); flex: none; }
+#left { overflow-x: hidden; }
 .fan .mini + .mini { margin-left: calc(var(--cw) * -.3); }
 /* Wide screens: two hands a row, so all four fit without scrolling. */
 @media (min-width: 700px) {
   #left { width: min(760px, 94vw); max-width: 94vw; }
-  .hands-left { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
-  .fan .mini { --cw: clamp(54px, 12vh, 80px); }
+  .hands-left { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 18px; }
+  .fan .mini { --cw: clamp(30px, min(12vh, 8vw), 72px); }
+}
+/* Short screens, such as a phone held sideways. */
+@media (max-height: 500px) {
+  #left { width: min(760px, 96vw); max-width: 96vw; max-height: 98vh; padding: 8px 14px; }
+  #left h2 { font-size: 18px; }
+  .hands-left { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 12px; }
+  .hand-left { margin-top: 4px; }
+  .fan .mini { --cw: clamp(30px, min(13vh, 8vw), 60px); }
+  #left .row { margin-top: 6px; }
+  #left .row button { padding-block: 5px; }
 }
 .won .mini { box-shadow: 0 0 0 3px #d9941a; }
 .won figcaption { font-weight: 700; }

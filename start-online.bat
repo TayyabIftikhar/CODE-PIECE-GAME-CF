@@ -1,5 +1,5 @@
 @echo off
-title Rung online server
+title Rang online server
 cd /d "%~dp0"
 where node >nul 2>nul
 if not errorlevel 1 (

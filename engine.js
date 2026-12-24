@@ -1,4 +1,4 @@
-/* Rung (Court Piece): the rules and the bots. Used by the browser and by server.js.
+/* Rang (Court Piece): the rules and the bots. Used by the browser and by server.js.
    Seats run anticlockwise: 0 South, 1 East, 2 North, 3 West.
    Teams: seat % 2, so 0 = South & North, 1 = East & West. */
 (function (root) {
@@ -30,7 +30,7 @@
   // After that win, play stops until the players choose to end or to play all 13 Sars.
   const needsDecision = round => round.winner !== null && !round.over && round.decision === null;
 
-  // One player holding this many Rung cards cancels the deal.
+  // One player holding this many Rang cards cancels the deal.
   const REDEAL_TRUMPS = 7;
   const heavySeat = round => round.hands.findIndex(h => h.filter(c => c.suit === round.trump).length >= REDEAL_TRUMPS);
 

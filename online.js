@@ -163,10 +163,10 @@
         showPanel(Table.trumpHTML(), b => { hidePanel(); act('trump', { suit: b.value }); });
       } else {
         hidePanel();
-        say(`${who(round.caller)} is choosing the Rung.`);
+        say(`${who(round.caller)} is choosing the Rang.`);
       }
     } else if (s.phase === 'cut') {
-      say(`${title(round.trump)} is the Rung.`);
+      say(`${title(round.trump)} is the Rang.`);
       showPanel(Table.cutHTML(DECK[s.event.card], round.caller), () => {});
     } else if (s.phase === 'redeal') {
       say('This deal is cancelled.');
@@ -176,7 +176,7 @@
       T.active = round.turn;
       let text = turnText(round.turn);
       if (s.event.type === 'sar') text = `${Table.sarText(s.event)} ${text}`;
-      if (s.event.type === 'trump') text = `${title(round.trump)} is the Rung. ${text}`;
+      if (s.event.type === 'trump') text = `${title(round.trump)} is the Rang. ${text}`;
       say(text);
       if (round.turn === s.you) {
         T.onPick = id => {

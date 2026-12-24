@@ -1,4 +1,4 @@
-/* Rung online on your own computer. Needs only Node, no packages.
+/* Rang online on your own computer. Needs only Node, no packages.
    The room rules are in rooms.js. */
 'use strict';
 const http = require('http');
@@ -135,13 +135,13 @@ setInterval(() => {
 
 server.on('error', err => {
   console.error(err.code === 'EADDRINUSE'
-    ? `Port ${PORT} is already in use. The Rung server may already be running: http://localhost:${PORT}`
+    ? `Port ${PORT} is already in use. The Rang server may already be running: http://localhost:${PORT}`
     : err.message);
   process.exit(1);
 });
 
 server.listen(PORT, HOST, () => {
-  console.log(`\n  Rung is running.\n\n  This computer:   http://localhost:${PORT}`);
+  console.log(`\n  Rang is running.\n\n  This computer:   http://localhost:${PORT}`);
   if (HOST === '0.0.0.0') lanAddresses().forEach(a => console.log(`  Same Wi-Fi:      ${a}`));
   console.log('\n  Keep this window open while you play. Closing it ends every room.\n');
   if (process.argv.includes('--open') && process.platform === 'win32') {

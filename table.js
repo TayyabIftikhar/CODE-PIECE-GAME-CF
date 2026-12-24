@@ -317,13 +317,13 @@
       $('rang').dataset.suit = trump;
       $('rang').classList.add('called');
       $('rangName').textContent = title(trump);
-      $('rangBy').textContent = `Rung, called by ${round.caller === T.self ? 'you' : who(round.caller)}`;
+      $('rangBy').textContent = `Rang, called by ${round.caller === T.self ? 'you' : who(round.caller)}`;
     } else {
       delete $('rang').dataset.suit;
       $('rang').classList.remove('called');
       $('rangDisc').className = 'rang-disc';
       $('rangDisc').innerHTML = '<span lang="ur">رنگ</span>';
-      $('rangName').textContent = 'Rung';
+      $('rangName').textContent = 'Rang';
       $('rangBy').textContent = 'Not called yet';
     }
 
@@ -397,24 +397,24 @@
       if (button) onButton(button);
     };
     // Focus the panel, not Spades: a focused suit would look already chosen.
-    ($('panel').querySelector('.primary:enabled') || $('panel')).focus({ preventScroll: true });
+    ($('panel').querySelector(':not(.after) > .primary:enabled') || $('panel')).focus({ preventScroll: true });
   }
 
   const trumpHTML = () =>
-    `<h2 id="panelTitle">Call the Rung</h2><p>Pick a trump suit from your first 5 cards.</p>
+    `<h2 id="panelTitle">Call the Rang</h2><p>Pick a trump suit from your first 5 cards.</p>
      <div class="suits">${['spades', 'hearts', 'clubs', 'diamonds'].map(s =>
       `<button type="button" value="${s}" class="${colour(s)}">${icon(s)}<span>${title(s)}</span></button>`).join('')}</div>
      <button type="button" class="lastCard" value="last">Use my 13th card</button>`;
 
-  // The caller's 13th card, shown to everyone when it decides the Rung.
+  // The caller's 13th card, shown to everyone when it decides the Rang.
   const cutHTML = (card, caller) =>
-    `<h2 id="panelTitle">The Rung is ${title(card.suit)}</h2>
+    `<h2 id="panelTitle">The Rang is ${title(card.suit)}</h2>
      <p>${esc(who(caller))} ${verb(caller, 'let your', 'let their')} 13th card decide.</p>
      <div class="cut mini ${colour(card.suit)}" role="img" aria-label="${R.rankLabel(card.r)} of ${card.suit}">${faceHTML(card)}</div>`;
 
   const redealHTML = (seat, count) =>
     `<h2 id="panelTitle">New deal</h2>
-     <p>${esc(who(seat))} ${verb(seat, 'have', 'has')} ${count} Rung cards. The cards are dealt again, with the same dealer and caller.</p>`;
+     <p>${esc(who(seat))} ${verb(seat, 'have', 'has')} ${count} Rang cards. The cards are dealt again, with the same dealer and caller.</p>`;
 
   const score = () => {
     const { captured, winner } = T.round;
@@ -432,12 +432,11 @@
   }
 
   function resultHTML(button) {
-    const { winner, captured, claims, sarsPlayed } = T.round;
-    const pots = t => claims.filter(c => c.team === t).length;
+    const { winner, captured, sarsPlayed } = T.round;
     return `<h2 id="panelTitle">${esc(teamName(winner))} win the match</h2>
        <p>${sarsPlayed < R.SARS ? `Ended after Sar ${sarsPlayed}.` : 'All 13 Sars played.'}</p>
        <div class="result">${[0, 1].map(t =>
-        `<div><b>${captured[t]}</b>${esc(teamName(t))}<span>Sars claimed, ${plural(pots(t), 'pot')}</span><span>Matches won: ${T.matches[t]}</span></div>`).join('')}</div>${button}`;
+        `<div><b>${captured[t]}</b>${esc(teamName(t))}<span>Matches won: ${T.matches[t]}</span></div>`).join('')}</div>${button}`;
   }
 
   /* ---------- Looking back at the last two Sars ---------- */
