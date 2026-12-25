@@ -32,6 +32,8 @@
 
   // One player holding this many Rang cards cancels the deal.
   const REDEAL_TRUMPS = 7;
+  // A hand with nothing above a 10 (no Jack, Queen, King or Ace) also cancels the deal.
+  const lowSeat = round => round.hands.findIndex(h => h.length && h.every(c => c.r <= 10));
   const heavySeat = round => round.hands.findIndex(h => h.filter(c => c.suit === round.trump).length >= REDEAL_TRUMPS);
 
   const teamOf = seat => seat % 2;
@@ -253,6 +255,6 @@
 
   root.Rung = {
     SUITS, SARS, SARS_TO_WIN, STREAK_TO_CLAIM, needsDecision, decide, isCompulsoryPot, isNoClaimSar, isFinalSar, sarNumber, teamOf, nextSeat, rankLabel, makeDeck, shuffle, createRound, deal,
-    REDEAL_TRUMPS, heavySeat, legalCards, beats, winningPlay, playCard, resolveSar, chooseTrump, chooseCard
+    REDEAL_TRUMPS, heavySeat, lowSeat, legalCards, beats, winningPlay, playCard, resolveSar, chooseTrump, chooseCard
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -65,9 +65,10 @@
       Table.snapLayout();
       shown = s.game;
     }
-    r.trick.forEach(p => { if (p.seat !== s.you) bring(p.id, old.hands[p.seat], old); });
-    if (s.you !== null) {
-      const had = new Set(old.hands[s.you].map(c => c.id));
+    const own = s.you !== null ? s.you : r.handSeat;      // the hand we can see: ours, or the watched player's
+    r.trick.forEach(p => { if (p.seat !== own) bring(p.id, old.hands[p.seat], old); });
+    if (own !== null && own !== undefined) {
+      const had = new Set(old.hands[own].map(c => c.id));
       r.hand.filter(id => !had.has(id)).forEach((id, i) => {
         const others = old.deck.filter(c => !r.hand.includes(c.id));
         if (!old.deck.some(c => c.id === id) && others.length) {
@@ -84,7 +85,7 @@
     const known = new Set([...r.hand, ...r.trick.map(p => p.id), ...r.pile.flat(), ...r.taken.flat()]);
     const free = new Set(DECK.filter(c => !known.has(c.id)).map(c => c.id));
     const hands = r.counts.map((count, seat) => {
-      if (seat === s.you) return sortHand(cards(r.hand));
+      if (seat === own) return sortHand(cards(r.hand));
       const keep = old.hands[seat].filter(c => free.has(c.id)).slice(0, count);
       keep.forEach(c => free.delete(c.id));
       return keep;
@@ -104,6 +105,7 @@
   /* ---------- Showing a state ---------- */
 
   let last = null;
+  let watchSeat = 0;         // whose seat a watcher's table is turned to
   let seenLeft = null;       // game whose unplayed cards this player has finished looking at
   let peekSeen = null;       // id of the approved request this player has already opened
 
@@ -139,8 +141,11 @@
   function show(s) {
     last = s;
     T.self = s.you;
-    T.view = s.you === null ? 0 : s.you;
-    T.revealed = s.you !== null;
+    // A watcher's table turns to whoever is to play, and shows that hand.
+    if (s.you === null && s.round && s.round.handSeat !== null) watchSeat = s.round.handSeat;
+    if (s.you !== null || s.phase === 'lobby') watchSeat = 0;
+    T.view = s.you === null ? watchSeat : s.you;
+    T.revealed = s.you !== null || !!(s.round && s.round.handSeat !== null);
     T.names = s.seats.map((p, i) => (p ? p.name : SEAT_NAMES[i]));
     T.offline = s.seats.map(p => !!p && !p.online);
     T.matches = s.matches;
@@ -170,7 +175,7 @@
       showPanel(Table.cutHTML(DECK[s.event.card], round.caller), () => {});
     } else if (s.phase === 'redeal') {
       say('This deal is cancelled.');
-      showPanel(Table.redealHTML(s.event.seat, s.event.count), () => {});
+      showPanel(Table.redealHTML(s.event.seat, s.event.count, !!s.event.low), () => {});
     } else if (s.phase === 'playing') {
       hidePanel();
       T.active = round.turn;
@@ -204,8 +209,10 @@
       Table.showLeft(s.round.shown, () => { seenLeft = s.game; show(last); });
     } else if (s.phase === 'over') {
       say('Match over.');
-      showPanel(Table.resultHTML(s.you === null ? '<p>The players choose what happens next.</p>'
-        : '<div class="after"><button type="button" class="primary" value="start">Deal the next match</button><button type="button" value="teams">Change teams</button></div>'),
+      const ready = s.ready, wait = ready.needed.filter(seat => !ready.seats.includes(seat));
+      const status = `<p class="note">${wait.length ? `Ready: ${ready.needed.length - wait.length} of ${ready.needed.length}. Waiting for ${wait.map(who).map(esc).join(', ')}.` : ''}</p>`;
+      showPanel(Table.resultHTML(s.you === null ? `<p>The players choose what happens next.</p>${status}`
+        : `<div class="after"><button type="button" class="primary" value="start"${ready.mine ? ' disabled' : ''}>${ready.mine ? 'Waiting for the others' : 'Deal the next match'}</button><button type="button" value="teams">Change teams</button></div>${status}`),
       b => act(b.value));
     }
     render();

@@ -412,9 +412,9 @@
      <p>${esc(who(caller))} ${verb(caller, 'let your', 'let their')} 13th card decide.</p>
      <div class="cut mini ${colour(card.suit)}" role="img" aria-label="${R.rankLabel(card.r)} of ${card.suit}">${faceHTML(card)}</div>`;
 
-  const redealHTML = (seat, count) =>
+  const redealHTML = (seat, count, low = false) =>
     `<h2 id="panelTitle">New deal</h2>
-     <p>${esc(who(seat))} ${verb(seat, 'have', 'has')} ${count} Rang cards. The cards are dealt again, with the same dealer and caller.</p>`;
+     <p>${esc(who(seat))} ${verb(seat, 'have', 'has')} ${low ? 'no card above a 10' : count + ' Rang cards'}. The cards are dealt again, with the same dealer and caller.</p>`;
 
   const score = () => {
     const { captured, winner } = T.round;

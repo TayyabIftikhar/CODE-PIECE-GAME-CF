@@ -44,7 +44,7 @@ function addMember(room, name) {
 function createRoom(code, name, onChange) {
   const room = {
     code, members: new Map(), phase: 'lobby', round: null, onChange,
-    dealer: null, game: 0, matches: [0, 0], lineup: null, plays: 0, votes: {}, peek: null, peekCount: 0,
+    dealer: null, game: 0, matches: [0, 0], ready: {}, lineup: null, plays: 0, votes: {}, peek: null, peekCount: 0,
     event: null, touched: Date.now()
   };
   const token = addMember(room, name);
@@ -72,6 +72,8 @@ function getMember(room, token) {
 const isEmpty = room => [...room.members.values()].every(m => !m.conns.size);
 const seated = (room, seat) => [...room.members.values()].find(m => m.seat === seat);
 const count = (room, choice) => Object.values(room.votes).filter(v => v === choice).length;
+// Seated players who are connected: the ones the next match waits for.
+const onlineSeats = room => [0, 1, 2, 3].filter(s => { const m = seated(room, s); return m && m.conns.size; });
 // A request to look at the last two Sars, still waiting for answers.
 const peekPending = room => room.peek !== null && !room.peek.sars && room.peek.refused === null;
 
@@ -87,6 +89,10 @@ function viewFor(room, member) {
       end: count(room, 'end'), play: count(room, 'play'), needed: VOTES_NEEDED,
       mine: member.seat === null ? null : room.votes[member.seat] || null
     } : null,
+    ready: room.phase === 'over' ? {
+      seats: Object.keys(room.ready || {}).map(Number), needed: onlineSeats(room),
+      mine: member.seat !== null && !!(room.ready || {})[member.seat]
+    } : null,
     peek: member.seat === null ? null : room.peek,      // only players hear about looking back
     watching: [...room.members.values()].filter(m => m.seat === null && m.conns.size).map(m => m.name),
     seats: [0, 1, 2, 3].map(s => {
@@ -96,7 +102,10 @@ function viewFor(room, member) {
     round: r && {
       dealer: r.dealer, caller: r.caller, trump: r.trump, turn: r.turn, leader: r.leader,
       trick: r.trick.map(p => ({ seat: p.seat, id: p.card.id })),
-      hand: member.seat === null ? [] : ids(r.hands[member.seat]),
+      // Watchers see the hand of whoever is to play, and nobody else's.
+      handSeat: member.seat === null && room.phase === 'playing' ? r.turn : null,
+      hand: member.seat !== null ? ids(r.hands[member.seat])
+        : room.phase === 'playing' ? ids(r.hands[r.turn]) : [],
       counts: r.hands.map(h => h.length),
       pile: r.pile.map(ids), taken: r.taken.map(ids),
       wins: r.wins, captured: r.captured, streak: r.streak, claims: r.claims, seniors: r.seniors,
@@ -121,10 +130,18 @@ function broadcast(room) {
 function connect(room, member, conn) {
   member.conns.add(conn);
   broadcast(room);
-  return () => { if (member.conns.delete(conn)) broadcast(room); };
+  return () => { if (member.conns.delete(conn)) { startIfReady(room); broadcast(room); } };
 }
 
 /* ---------- Moves ---------- */
+
+// The next match starts once every seated player who is online has asked for it.
+// Someone who clicked and then left still counts; someone who is away is not waited for.
+function startIfReady(room) {
+  if (room.phase !== 'over') return;
+  const online = onlineSeats(room);
+  if (online.length && online.every(s => (room.ready || {})[s])) startGame(room);
+}
 
 function dealTo(round, size) {
   let seat = round.caller;
@@ -139,6 +156,7 @@ function startGame(room, again = false) {
   room.game++;
   room.plays = 0;
   room.votes = {};
+  room.ready = {};
   room.peek = null;
   // "Matches won" belongs to the people in the seats, so it starts again if they change.
   const lineup = [0, 1, 2, 3].map(s => [...room.members].find(([, m]) => m.seat === s)[0]);
@@ -151,10 +169,11 @@ function startGame(room, again = false) {
 
 // Once every card is dealt, seven or more Rang cards in one hand cancels the deal.
 function startPlay(room) {
-  const seat = R.heavySeat(room.round);
-  if (seat < 0) { room.phase = 'playing'; return; }
-  const count = room.round.hands[seat].filter(c => c.suit === room.round.trump).length;
-  room.event = { type: 'redeal', seat, count };
+  const heavy = R.heavySeat(room.round), low = heavy >= 0 ? -1 : R.lowSeat(room.round);
+  if (heavy < 0 && low < 0) { room.phase = 'playing'; return; }
+  const seat = heavy >= 0 ? heavy : low;
+  const count = heavy >= 0 ? room.round.hands[heavy].filter(c => c.suit === room.round.trump).length : 0;
+  room.event = { type: 'redeal', seat, count, low: heavy < 0 };
   room.phase = 'redeal';
   redealLater(room);
 }
@@ -208,7 +227,9 @@ const ACTIONS = {
     if (room.phase !== 'lobby' && room.phase !== 'over') throw new Refused('A game is already running.');
     if (me.seat === null) throw new Refused('Take a seat first.');
     if (![0, 1, 2, 3].every(s => seated(room, s))) throw new Refused('All four seats must be filled.');
-    startGame(room);
+    if (room.phase === 'lobby') return startGame(room);
+    room.ready = { ...(room.ready || {}), [me.seat]: true };
+    startIfReady(room);
   },
   // Between matches: back to the seats, so players and watchers can swap places.
   teams(room, me) {
@@ -216,6 +237,7 @@ const ACTIONS = {
     if (me.seat === null) throw new Refused('Only the four players can do that.');
     room.phase = 'lobby';
     room.round = null;
+    room.ready = {};
     room.votes = {};
     room.peek = null;
   },

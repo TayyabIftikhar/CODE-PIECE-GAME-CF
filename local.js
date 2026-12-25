@@ -144,13 +144,13 @@
       if (!alive()) return;
       hidePanel();
     }
-    const heavy = R.heavySeat(round);
-    if (heavy >= 0) {
+    const heavy = R.heavySeat(round), low = heavy >= 0 ? -1 : R.lowSeat(round);
+    if (heavy >= 0 || low >= 0) {
       if (shared) T.revealed = false;
       say('This deal is cancelled.');
       render();
-      const count = round.hands[heavy].filter(c => c.suit === round.trump).length;
-      await ask(Table.redealHTML(heavy, count) + '<button type="button" class="primary">Deal again</button>');
+      const count = heavy >= 0 ? round.hands[heavy].filter(c => c.suit === round.trump).length : 0;
+      await ask(Table.redealHTML(heavy >= 0 ? heavy : low, count, heavy < 0) + '<button type="button" class="primary">Deal again</button>');
       return 'redeal';
     }
 
