@@ -119,13 +119,8 @@ svg.s { width: 1em; height: 1em; fill: currentColor; display: block; }
   box-shadow: 0 1px 3px #0007; overflow: hidden;
 }
 .back {
-  border: calc(var(--cw) * .05) solid var(--ivory);
-  background-color: #8e1d35;
-  background-image:
-    radial-gradient(circle, #f6b93b 0 14%, transparent 15%),
-    conic-gradient(from 45deg, #8e1d35 25%, #1d3a63 0 50%, #8e1d35 0 75%, #1d3a63 0);
-  background-size: calc(var(--cw) * .225) calc(var(--cw) * .225);
-  background-position: center;
+  /* The picture has its own ivory edge. The purple shows until it has loaded. */
+  background: #4b2a7c url(card-back.svg) center / 100% 100% no-repeat;
 }
 .front { transform: rotateY(180deg); background: var(--ivory); transition: filter .2s; }
 .corner {
@@ -311,6 +306,7 @@ legend { font: 600 17px var(--serif); padding: 0 6px; }
 dialog::backdrop { background: #0a1a15b3; }
 dialog ul { padding-left: 18px; margin-top: 12px; display: grid; gap: 8px; }
 dialog p { margin-top: 8px; }
+dialog .disclaimer { margin-top: 14px; font-size: 12.5px; line-height: 1.4; color: #6b625c; text-align: center; }
 dialog form[method], .row { display: flex; justify-content: flex-end; gap: 10px; align-items: baseline; }
 dialog form[method] button:not(.primary), .row button:not(.primary) { padding: 9px 16px; border: 1px solid #c9bb9b; border-radius: 8px; background: none; }
 

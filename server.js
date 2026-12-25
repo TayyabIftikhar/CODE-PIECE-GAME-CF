@@ -16,9 +16,10 @@ rooms.config.sarPause = Number(process.env.SAR_PAUSE) || rooms.config.sarPause;
 
 const FILES = {
   '/': 'index.html', '/index.html': 'index.html', '/style.css': 'style.css', '/engine.js': 'engine.js',
-  '/table.js': 'table.js', '/local.js': 'local.js', '/online.js': 'online.js', '/main.js': 'main.js'
+  '/table.js': 'table.js', '/local.js': 'local.js', '/online.js': 'online.js', '/main.js': 'main.js',
+  '/card-back.svg': 'card-back.svg'
 };
-const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript' };
+const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml' };
 
 const open = new Map();
 
